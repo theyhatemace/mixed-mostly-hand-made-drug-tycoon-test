@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>idle clicker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-blue">
+  <!-- confetti canvas -->
+  <canvas id="confetti"></canvas>
+  
+  <!-- top status bar -->
+  <header id="statusbar">
+    <div class="pill">$ <span id="money">0</span></div>
+    <div class="pill gem">💎 <span id="gems">0</span></div>
+    <div class="pill research">🔬 <span id="research">0</span></div>
+    <div class="pill reputation">⭐ <span id="reputation">0</span></div>
+    <div class="pill rebirth">♻️ <span id="rebirthCoins">0</span></div>
+    <div class="pill lvl">lvl <span id="level">1</span> · xp <span id="xp">0</span>/<span id="xpMax">20</span></div>
+  </header>
+
+  <!-- Weather and News Display -->
+  <div id="gameInfo" style="padding: 8px 16px; display: flex; gap: 12px; background: rgba(0,0,0,0.3); font-size: 12px;">
+    <div id="weather">☀️ sunny</div>
+    <div id="news" style="flex: 1; opacity: 0.8; display: none;"></div>
+  </div>
+
+  <!-- Enhanced sell button with dynamic text -->
+  <script>
+    const sellTexts = [
+      "sell oregano 🌿", "push the goods 💰", "make that paper 💵", 
+      "stack the cash 💸", "run the block 🏃", "get that bag 💰",
+      "hustle hard 💪", "secure the bag 🎒", "make it rain 🌧️",
+      "move product 📦", "close deals 🤝", "get rich 💎",
+      "hustle mode 🔥", "grind time ⚡", "profit secured 💰"
+    ];
+    window.SELL_BUTTON_TEXTS = sellTexts;
+  </script>
+
+  <!-- main views -->
+  <main id="views">
+    <!-- tab 1: clicker -->
+    <section class="view active" id="tab-clicker">
+      <div class="clicker-wrap">
+        <button id="sellBtn" class="big primary">sell oregano</button>
+        <div id="clickerUpgrades" class="card-list"></div>
+      </div>
+    </section>
+
+    <!-- tab 2: dealers / shop -->
+    <section class="view" id="tab-dealers">
+      <div class="subtabs">
+        <button class="subtab active" data-subto="dealers-pane">dealers</button>
+        <button class="subtab" data-subto="shop-pane">shop</button>
+        <button class="subtab" data-subto="npcs-pane">npcs</button>
+      </div>
+
+      <div class="subview active" id="dealers-pane">
+        <div id="dealersList" class="card-list"></div>
+      </div>
+
+      <div class="subview" id="shop-pane">
+        <div class="card">
+          <h3>gems shop</h3>
+          <p>owned gems: <span id="gemsShop">0</span></p>
+          <div id="gemUpgrades" class="grid-2"></div>
+          <small class="muted">some upgrades unlock after achievements or rebirths</small>
+        </div>
+      </div>
+
+      <div class="subview" id="npcs-pane">
+        <div class="card">
+          <h3>contacts</h3>
+          <p class="muted">build relationships with key players</p>
+          <div id="npcsList" class="card-list">
+            <!-- NPCs will be populated by JavaScript -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- tab 3: daily -->
+    <section class="view" id="tab-daily">
+      <div class="card">
+        <h3>daily spin</h3>
+        <div id="prizeDisplay" class="prize-display">
+          <div class="prize-ticker">
+            <div id="prizeList" class="prize-list"></div>
+          </div>
+        </div>
+        <div id="wheel" class="wheel"></div>
+        <button id="spinBtn" class="primary">spin</button>
+        <p id="streakLine" class="muted">streak: <span id="streak">0</span></p>
+        <p id="spinResult" class="result"></p>
+      </div>
+    </section>
+
+    <!-- tab 4: achievements / rebirth -->
+    <section class="view" id="tab-achievements">
+      <div class="subtabs">
+        <button class="subtab active" data-subto="ach-pane">achievements</button>
+        <button class="subtab" data-subto="rebirth-pane">rebirth</button>
+        <button class="subtab" data-subto="prestige-pane">prestige</button>
+        <button class="subtab" data-subto="collections-pane">collections</button>
+      </div>
+
+      <div class="subview active" id="ach-pane">
+        <div id="achList" class="card-list"></div>
+      </div>
+
+      <div class="subview" id="rebirth-pane">
+        <div class="card">
+          <h3>rebirth</h3>
+          <p class="muted">resets most progress, keeps rebirth perks and items bought with rebirth coins</p>
+          <p>you'll get ~ <b><span id="rebirthPreview">0</span></b> rebirth coins</p>
+          <button id="rebirthBtn" class="danger">do rebirth</button>
+        </div>
+        <div class="card">
+          <h3>rebirth shop</h3>
+          <div id="rebirthShop" class="grid-2"></div>
+        </div>
+      </div>
+
+      <div class="subview" id="prestige-pane">
+        <div class="card">
+          <h3>prestige system</h3>
+          <p class="muted">choose a specialization class and unlock powerful skills</p>
+          <p>level: <b><span id="prestigeLevel">0</span></b> · points: <b><span id="prestigePoints">0</span></b></p>
+          <div id="prestigeClasses" class="grid-2"></div>
+        </div>
+        <div class="card" id="skillTree" style="display: none;">
+          <h3>skill tree</h3>
+          <div id="skillsList"></div>
+        </div>
+      </div>
+
+      <div class="subview" id="collections-pane">
+        <div class="card">
+          <h3>inventory</h3>
+          <div id="inventoryList" class="card-list"></div>
+        </div>
+        <div class="card">
+          <h3>collection log</h3>
+          <div id="collectionsList" class="card-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- tab 5: research lab -->
+    <section class="view" id="tab-research">
+      <div class="card">
+        <h3>upgrade lab</h3>
+        <p>research points: <b><span id="researchPoints">0</span></b></p>
+        <p class="muted">merge upgrades to create more powerful versions</p>
+        <div id="upgradeLab" class="card-list"></div>
+      </div>
+      <div class="card">
+        <h3>active quests</h3>
+        <div id="questsList" class="card-list"></div>
+      </div>
+    </section>
+
+    <!-- tab 6: settings -->
+    <section class="view" id="tab-settings">
+      <div class="card">
+        <h3>data</h3>
+        <div class="grid-2">
+          <button id="exportBtn">export</button>
+          <button id="importBtn">import</button>
+        </div>
+        <textarea id="ioBox" placeholder="copy paste save data here"></textarea>
+      </div>
+      <div class="card">
+        <h3>resets</h3>
+        <div class="grid-2">
+          <button id="softResetBtn" class="danger">soft reset</button>
+          <button id="hardResetBtn" class="danger">hard reset</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>themes</h3>
+        <div class="theme-row">
+          <button class="theme-chip" data-theme="theme-blue">blue</button>
+          <button class="theme-chip" data-theme="theme-purple">purple</button>
+          <button class="theme-chip" data-theme="theme-green">green</button>
+          <button class="theme-chip" data-theme="theme-sunset">sunset</button>
+          <button class="theme-chip" data-theme="theme-ocean">ocean</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>audio</h3>
+        <div class="switch">
+          <input type="checkbox" id="sfxToggle" />
+          <label for="sfxToggle">sound effects</label>
+        </div>
+        <div class="switch">
+          <input type="range" id="musicVolume" min="0" max="1" step="0.1" value="0.3" />
+          <label for="musicVolume">music volume</label>
+        </div>
+      </div>
+      <div class="card">
+        <h3>automation</h3>
+        <div class="switch">
+          <input type="checkbox" id="autoClickToggle" />
+          <label for="autoClickToggle">auto-click when holding</label>
+        </div>
+        <p class="muted">Auto-click speed can be upgraded with gems in the shop</p>
+      </div>
+      <div class="card">
+        <h3>developer</h3>
+        <button id="cheatBtn" class="danger">cheats</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- tab bar -->
+  <nav id="tabbar">
+    <button class="tab active" data-to="tab-clicker">💰<br>clicker</button>
+    <button class="tab" data-to="tab-dealers">🏪<br>dealers</button>
+    <button class="tab" data-to="tab-daily">🎰<br>daily</button>
+    <button class="tab" data-to="tab-achievements">🏆<br>progress</button>
+    <button class="tab" data-to="tab-research">🔬<br>research</button>
+    <button class="tab" data-to="tab-settings">⚙️<br>settings</button>
+  </nav>
+
+  <!-- modal -->
+  <div id="modal" class="modal hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3 id="modalTitle">modal</h3>
+        <button id="modalClose" class="icon">✕</button>
+      </div>
+      <div id="modalBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
